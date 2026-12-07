@@ -39,17 +39,14 @@ TikzcdKaTeX.installTikzcd(katex);
 
 ---
 
-使用 `setTikzcdStyle` 设置全局行列间距，如：
+使用 `setTikzcdStyle(key, name, value)` 注册或覆盖一个样式名称的选项，如：
 
 ```js
-// 单位均为 em
-TikzcdKaTeX.setTikzcdStyle({
-  "row sep": 1.8,
-  "column sep": 2.4,
-});
+// 设置 my-size 的行间隔为 10em
+TikzcdKaTeX.setTikzcdStyle("row sep", "my-size", 10);
 ```
 
-可以参考下表：
+内置尺寸如下，默认均为 `normal`：
 
 | size | row sep | column sep |
 | :--: | :-----: | :--------: |
@@ -85,6 +82,15 @@ TikzcdKaTeX.setTikzcdStyle({
 ```tex
 \begin{tikzcd}
   A \arrow[r, "f", "g"'] & B
+\end{tikzcd}
+```
+
+可以在额外设置当前图表的行列间距：
+
+```tex
+\begin{tikzcd}[column sep=small, row sep=large]
+  A \arrow[r] \arrow[d] & B \\
+  C & D
 \end{tikzcd}
 ```
 

@@ -5,23 +5,6 @@ import { to_key } from "../model/address";
 import { layoutGrid } from "../layout/grid";
 import { diagramMetrics } from "../layout/metrics";
 
-/** 全局行间距，单位为 em */
-let ROW_SEP = 1.8;
-/** 全局列间距，单位为 em */
-let COLUMN_SEP = 2.4;
-
-/** 设置全局行列间距 */
-export function setRowSep(rowSep: number): void {
-  if (Number.isFinite(rowSep) && rowSep >= 0) {
-    ROW_SEP = rowSep;
-  }
-}
-export function setColumnSep(columnSep: number): void {
-  if (Number.isFinite(columnSep) && columnSep >= 0) {
-    COLUMN_SEP = columnSep;
-  }
-}
-
 export interface DiagramNode extends FormulaNode {
   diagram: Diagram<FormulaNode[]>;
 }
@@ -56,8 +39,8 @@ export function gridBuilder(Span: SpanConstructor): HtmlBuilder {
     const scale = textOptions.sizeMultiplier / options.sizeMultiplier;
     const settings = {
       ...diagramMetrics(textOptions.fontMetrics(), scale),
-      columnGap: COLUMN_SEP * scale,
-      rowGap: ROW_SEP * scale,
+      columnGap: diagram.style.columnSep * scale,
+      rowGap: diagram.style.rowSep * scale,
     };
     const metrics = native.map(row => row.map(cell => ({ width: 0, height: cell.height, depth: cell.depth })));
     const layout = layoutGrid(metrics, settings);

@@ -1,7 +1,11 @@
 # CHANGELOG
 ## Unreleased
 ### Features
+- 支持环境选项 `row sep`、`column sep`、`sep`
 - 支持双线箭头选项 `Rightarrow`、`Leftarrow`、`Leftrightarrow`、`Mapsto`、`Mapsfrom`
+
+### Changes
+- `setTikzcdStyle` 现在用于设置样式名称的行、列间隔
 
 ## 0.4.0
 ### Features

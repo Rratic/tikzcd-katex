@@ -1,10 +1,44 @@
 import type katex from "katex";
 import type { Diagram, DiagramCell } from "../model/diagram";
+import { applyDiagramOption, createDiagramStyle } from "../model/diagram";
 import { to_key } from "../model/address";
 import type { DiagramArrow } from "../model/arrow";
 import type { FormulaNode, Parser } from "../adapter/katex";
 import { arrowContexts, resolveArrow } from "./arrow";
 import type { ArrowDeclaration } from "./arrow";
+import { OptionsSyntaxError, parseOptions } from "./options";
+
+/** 读取可选的图表配置 */
+function parseDiagramStyle(parser: Parser, ParseError: typeof katex.ParseError) {
+  const style = createDiagramStyle();
+  while (parser.fetch().text === " ") parser.consume();
+  const token = parser.fetch();
+  if (token.text !== "[") return style;
+
+  function* tokens(): Generator<string> {
+    while (true) {
+      const next = parser.fetch();
+      if (["EOF", "\\end", "&", "\\\\"].includes(next.text)) return;
+      parser.consume();
+      yield next.text;
+    }
+  }
+
+  try {
+    for (const option of parseOptions(tokens())) {
+      if (option.type !== "option" || !applyDiagramOption(style, option)) {
+        const literal = option.type === "option" ? option.key + "=" + (option.value ?? "") : "quoted value";
+        throw new ParseError("invalid or unsupported tikzcd option: " + literal, token);
+      }
+    }
+  } catch (error) {
+    if (error instanceof OptionsSyntaxError) {
+      throw new ParseError(error.message + " in tikzcd options", token);
+    }
+    throw error;
+  }
+  return style;
+}
 
 /** 图表解析 */
 export function parseDiagram(
@@ -37,6 +71,7 @@ function parseDiagramBody(
 
   // 图表作用域
   parser.gullet.beginGroup();
+  const style = parseDiagramStyle(parser, ParseError);
   while (true) {
     // 单元格作用域
     parser.gullet.beginGroup();
@@ -101,6 +136,7 @@ function parseDiagramBody(
     width,
     height,
     cells,
-    arrows: arrows.map(declaration => declaration.arrow)
+    arrows: arrows.map(declaration => declaration.arrow),
+    style,
   };
 }

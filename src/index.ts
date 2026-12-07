@@ -1,7 +1,8 @@
 import type katex from "katex";
 import { registerTikzcdEnvironment } from "./adapter/environment";
 import { renderDiagrams } from "./render/diagram";
-import { setRowSep, setColumnSep } from "./render/grid";
+import type { DiagramSpacingKey } from "./model/diagram";
+import { rowSizes, columnSizes } from "./model/diagram";
 
 const installed = new WeakSet<object>();
 
@@ -23,11 +24,16 @@ export function installTikzcd(instance: typeof katex): void {
 }
 
 /** 设置全局样式 */
-export function setTikzcdStyle(setting: Record<string, unknown>): void {
-  if (typeof setting["row sep"] === "number") {
-    setRowSep(setting["row sep"]);
+export function setTikzcdStyle(key: DiagramSpacingKey, name: string, value: number): void {
+  if (key !== "row sep" && key !== "column sep" && key !== "sep") {
+    throw new TypeError("tikzcd style key must be 'row sep', 'column sep' or 'sep'");
   }
-  if (typeof setting["column sep"] === "number") {
-    setColumnSep(setting["column sep"]);
+  if (typeof name !== "string" || !name.trim()) {
+    throw new TypeError("tikzcd size name must be a non-empty string");
   }
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError("tikzcd spacing must be a finite non-negative number in em");
+  }
+  if (key !== "column sep") rowSizes.set(name.trim(), value);
+  if (key !== "row sep") columnSizes.set(name.trim(), value);
 }
