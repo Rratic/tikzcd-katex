@@ -39,6 +39,10 @@ export class Point {
 
   /** 限制在 [-90°, 90°] 的角度，用于使标签不会上下颠倒 */
   proper_angle(): number {
+    // 避免浮点误差导致的行为不一致
+    if (Math.abs(this.x) <= 1e-10 * this.length()) {
+      return Math.atan2(this.y, 0);
+    }
     const angle = this.angle();
     if (angle > Math.PI / 2) {
       return angle - Math.PI;

@@ -7,6 +7,9 @@
 ### Changes
 - `setTikzcdStyle` 现在用于设置样式名称的行、列间隔
 
+### Bug Fixes
+- 修复接近竖直箭头的 `sloped` 标签由于浮点误差随机翻转
+
 ## 0.4.0
 ### Features
 - 支持箭头设置 `shift left`、`shift right`
