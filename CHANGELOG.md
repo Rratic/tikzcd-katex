@@ -1,4 +1,8 @@
 # CHANGELOG
+## Unreleased
+### Features
+- 支持双线箭头选项 `Rightarrow`、`Leftarrow`、`Leftrightarrow`、`Mapsto`、`Mapsfrom`
+
 ## 0.4.0
 ### Features
 - 支持箭头设置 `shift left`、`shift right`

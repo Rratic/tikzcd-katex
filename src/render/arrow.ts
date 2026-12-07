@@ -42,6 +42,18 @@ function endPath(style: ArrowEndStyle, endpoint: Point, angle: number, metrics: 
       length = 6.2 * w + (count - 1) * spacing;
       break;
     }
+    case "larger": {
+      const halfSeparation = 0.225 * metrics.xHeight;
+      const at = (x: number, y: number) => endpoint.add(
+        new Point(x * halfSeparation - w / 2, y * halfSeparation).rotate(angle),
+      );
+      path.move_to(at(-3.4, 2.65))
+        .curve_to(at(-2.75, 1.25), at(-1, 0.05), at(0, 0))
+        .curve_to(at(-1, -0.05), at(-2.75, -1.25), at(-3.4, -2.65));
+      shorten = 2.06 * halfSeparation + w / 2;
+      length = 3.42 * halfSeparation;
+      break;
+    }
     case "tail": {
       chevron(endpoint.sub(polar(innerLength + w / 2, angle)), angle + Math.PI);
       shorten = innerLength;

@@ -2,7 +2,7 @@
 [![npm](https://img.shields.io/npm/v/tikzcd-katex.svg)](https://www.npmjs.com/package/tikzcd-katex)
 [![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
 
-为 [KaTeX](https://katex.org/) 提供基础的 [`tikzcd`](https://tikz.dev/tikz-cd/) 环境支持。
+为 [KaTeX](https://katex.org/) 提供基础的 [TikZ-cd](https://tikz.dev/tikz-cd/) 环境支持。
 
 项目移植了部分来自 [quiver](https://github.com/varkor/quiver) 的代码，详见 [NOTICE](NOTICE.md).
 
@@ -134,6 +134,9 @@ TikzcdKaTeX.setTikzcdStyle({
 | `rightarrow` | 正常箭头 |
 | `leftarrow` | 反向箭头 |
 | `leftrightarrow` | 双边箭头 |
+| `Rightarrow` | 双线右箭头 |
+| `Leftarrow` | 双线左箭头 |
+| `Leftrightarrow` | 双线双向箭头 |
 | `dash` | 无头箭头 |
 | `equal` | 等号 |
 | `two heads` | 设置箭头为双头 |
@@ -145,6 +148,8 @@ TikzcdKaTeX.setTikzcdStyle({
 | `maps to` | 设置箭尾带杠 |
 | `mapsto` | 带杠箭头 |
 | `mapsfrom` | 反向带杠箭头 |
+| `Mapsto` | 双线带杠右箭头 |
+| `Mapsfrom` | 双线带杠左箭头 |
 | `hook` | 设置箭尾带钩 |
 | `hookrightarrow` | 带钩箭头 |
 | `hookleftarrow` | 反向带钩箭头 |

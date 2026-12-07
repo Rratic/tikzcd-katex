@@ -24,6 +24,8 @@ export type ArrowEndStyle =
   "none" |
   // 正常箭头 (→)
   "normal" |
+  // 双线箭头 (⇒) 的箭尖
+  "larger" |
   // 双头箭头 (↠)
   "twohead" |
   // 反转箭头 (⤚)
@@ -90,6 +92,24 @@ export function applyStyleOption(style: ArrowStyle, option: NamedOption): boolea
       style.tail = "normal";
       break;
     }
+    case "Rightarrow": {
+      style.body = "double";
+      style.head = "larger";
+      style.tail = "none";
+      break;
+    }
+    case "Leftarrow": {
+      style.body = "double";
+      style.head = "none";
+      style.tail = "larger";
+      break;
+    }
+    case "Leftrightarrow": {
+      style.body = "double";
+      style.head = "larger";
+      style.tail = "larger";
+      break;
+    }
     case "dash": {
       style.head = "none";
       style.tail = "none";
@@ -132,6 +152,18 @@ export function applyStyleOption(style: ArrowStyle, option: NamedOption): boolea
     case "mapsfrom": {
       style.head = "bar";
       style.tail = "normal";
+      break;
+    }
+    case "Mapsto": {
+      style.body = "double";
+      style.head = "larger";
+      style.tail = "bar";
+      break;
+    }
+    case "Mapsfrom": {
+      style.body = "double";
+      style.head = "bar";
+      style.tail = "larger";
       break;
     }
     case "hook": style.tail = "hook"; break;
