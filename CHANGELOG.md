@@ -1,5 +1,5 @@
 # CHANGELOG
-## Unreleased
+## 0.5.0
 ### Features
 - 支持环境选项 `row sep`、`column sep`、`sep`
 - 支持双线箭头选项 `Rightarrow`、`Leftarrow`、`Leftrightarrow`、`Mapsto`、`Mapsfrom`
