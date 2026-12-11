@@ -3,6 +3,9 @@
 ### Features
 - 支持箭头设置 `crossing over`
 
+### Bug Fixes
+- 修复弯曲箭头导致的额外空间占用不会在排版中显示
+
 ## 0.5.0
 ### Features
 - 支持环境选项 `row sep`、`column sep`、`sep`

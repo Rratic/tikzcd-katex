@@ -18,6 +18,11 @@ interface LabelMaskViewport {
   height: number;
 }
 
+interface LabelRenderResult {
+  mask?: SVGMaskElement;
+  bounds: CellBox[];
+}
+
 function unit_px(value: number): string {
   return Number(value.toFixed(6)) + "px";
 }
@@ -36,7 +41,7 @@ function labelTangent(geometry: ArrowGeometry, pos: number) {
  * @param labelStyle 标签的位置和朝向设置
  * @param padding 标签内容与锚点之间的留白
  */
-function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: LabelStyle, padding: number): CellBox {
+function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: LabelStyle, padding: number): { box: CellBox; bounds: CellBox; angle: number } {
   const pos = labelStyle.pos;
   const tangent = labelTangent(geometry, pos);
   const norm = tangent.norm();
@@ -55,12 +60,21 @@ function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: 
 
   setStyle(label, "left", unit_px(x));
   setStyle(label, "top", unit_px(y));
-  if (labelStyle.sloped) {
-    const rotation = tangent.proper_angle();
-    setStyle(label, "transform", "rotate(" + rotation + "rad)");
-  }
+  const angle = labelStyle.sloped ? tangent.proper_angle() : 0;
+  if (labelStyle.sloped) setStyle(label, "transform", "rotate(" + angle + "rad)");
   setStyle(label, "visibility", "visible");
-  return { x, y, width, height };
+  const boundsWidth = Math.abs(Math.cos(angle)) * width + Math.abs(Math.sin(angle)) * height;
+  const boundsHeight = Math.abs(Math.sin(angle)) * width + Math.abs(Math.cos(angle)) * height;
+  return {
+    box: { x, y, width, height },
+    bounds: {
+      x: position.x - boundsWidth / 2,
+      y: position.y - boundsHeight / 2,
+      width: boundsWidth,
+      height: boundsHeight,
+    },
+    angle,
+  };
 }
 
 /**
@@ -72,15 +86,17 @@ function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: 
  * @param metrics 与几何使用相同单位的图表度量
  * @param viewport 遮罩的标识及覆盖范围
  */
-export function renderLabels(document: Document, labels: readonly MountedLabel[], geometry: ArrowGeometry, metrics: DiagramMetrics, viewport: LabelMaskViewport): SVGMaskElement | undefined {
+export function renderLabels(document: Document, labels: readonly MountedLabel[], geometry: ArrowGeometry, metrics: DiagramMetrics, viewport: LabelMaskViewport): LabelRenderResult {
   const padding = 0.5 * metrics.xHeight;
   const margin = metrics.xHeight * 2;
   const masked: { box: CellBox; angle: number }[] = [];
+  const bounds: CellBox[] = [];
   for (const { element, style } of labels) {
-    const box = positionLabel(element, geometry, style, padding + metrics.lineWidth / 2);
-    if (style.mask) masked.push({ box, angle: style.sloped ? labelTangent(geometry, style.pos).proper_angle() : 0 });
+    const positioned = positionLabel(element, geometry, style, padding + metrics.lineWidth / 2);
+    bounds.push(positioned.bounds);
+    if (style.mask) masked.push({ box: positioned.box, angle: positioned.angle });
   }
-  if (!masked.length) return;
+  if (!masked.length) return { bounds };
 
   // 只裁剪此箭头，避免依赖页面背景色或遮住交叉的其他箭头
   const mask = document.createElementNS(SVG, "mask");
@@ -112,5 +128,5 @@ export function renderLabels(document: Document, labels: readonly MountedLabel[]
     rect.style.fill = "black";
     mask.appendChild(rect);
   }
-  return mask;
+  return { mask, bounds };
 }
