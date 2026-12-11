@@ -49,6 +49,8 @@ export interface ArrowStyle {
   tail: ArrowEndStyle,
   /** 忽略目标格，回到起点 */
   loop: boolean,
+  /** 跨过箭头 */
+  crossingOver?: boolean,
   /** 沿垂直方向的移动 */
   shift: number,
   /** 出、入角度控制 */
@@ -76,6 +78,7 @@ export function applyStyleOption(style: ArrowStyle, option: NamedOption): boolea
     case "solid": style.dash = "solid"; break;
     case "dashed": style.dash = "dashed"; break;
     case "dotted": style.dash = "dotted"; break;
+    case "crossing over": style.crossingOver = true; break;
     case "to head": style.head = "normal"; break;
     case "rightarrow": {
       style.head = "normal";

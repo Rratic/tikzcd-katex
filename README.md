@@ -217,3 +217,14 @@ TikzcdKaTeX.setTikzcdStyle("row sep", "my-size", 10);
 ```
 
 `loop` 会忽略目标格，让箭头返回起点。`loop above`、`loop below`、`loop left`、`loop right` 分别在格子的上、下、左、右侧绘制自环，也可以用 `in`、`out` 参数自定义方向。
+
+使用 `crossing over` 会显示跨越另一个箭头的效果：
+
+```tex
+\begin{tikzcd}[row sep=scriptsize, column sep=scriptsize]
+  & f^* E_V \arrow[dl] \arrow[rr] \arrow[dd] & & E_V \arrow[dl] \arrow[dd] \\
+  f^* E \arrow[rr, crossing over] \arrow[dd] & & E \\
+  & U \arrow[dl] \arrow[rr] &  & V \arrow[dl] \\
+  M \arrow[rr] & & N \arrow[from=uu, crossing over]
+\end{tikzcd}
+```

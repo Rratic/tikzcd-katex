@@ -1,4 +1,8 @@
 # CHANGELOG
+## Unreleased
+### Features
+- 支持箭头设置 `crossing over`
+
 ## 0.5.0
 ### Features
 - 支持环境选项 `row sep`、`column sep`、`sep`

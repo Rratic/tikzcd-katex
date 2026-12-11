@@ -110,6 +110,18 @@ export function drawArrow(document: Document, geometry: ArrowGeometry, style: Ar
   else body.curve_to(segment[1], segment[2], segment[3]);
   const group = document.createElementNS(SVG, "g");
   group.setAttribute("stroke-width", String(metrics.lineWidth));
+  // 先用背景色覆盖交叉处
+  if (style.crossingOver) {
+    const crossingSegment = curve.segment(0, tipParameter);
+    const crossingPath = new Path().move_to(crossingSegment[0]);
+    if (crossingSegment.length === 2) crossingPath.line_by(crossingSegment[1].sub(crossingSegment[0]));
+    else crossingPath.curve_to(crossingSegment[1], crossingSegment[2], crossingSegment[3]);
+    const crossing = document.createElementNS(SVG, "path");
+    crossing.setAttribute("d", crossingPath.toString());
+    crossing.setAttribute("stroke-width", String(1.5 * metrics.xHeight));
+    crossing.style.cssText = "fill:none;stroke:white;stroke-linecap:butt;stroke-linejoin:round";
+    group.appendChild(crossing);
+  }
   for (const [part, data] of [["body", body.toString()], ["tail", tail.path], ["head", head.path]] as const) {
     if (!data) continue;
     const path = document.createElementNS(SVG, "path");
