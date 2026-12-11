@@ -1,5 +1,5 @@
 # CHANGELOG
-## Unreleased
+## 0.6.0
 ### Features
 - 支持箭头设置 `crossing over`
 

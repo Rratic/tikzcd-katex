@@ -12,17 +12,16 @@
 <html>
   <head>
     <!-- 引入 KaTeX 样式表 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin>
 
     <!-- 加载 KaTeX 主体 -->
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin></script>
 
     <!-- 通过 JsDelivr 加载指定版本 -->
-    <script src="https://cdn.jsdelivr.net/npm/tikzcd-katex@0.5.0/dist/tikzcd-katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tikzcd-katex@0.6.0/dist/tikzcd-katex.min.js" crossorigin></script>
 
     <!-- 使用 KaTeX auto-render -->
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"
-      onload="TikzcdKaTeX.installTikzcd(katex); window.renderMathInElement(document.body);"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin onload="TikzcdKaTeX.installTikzcd(katex); window.renderMathInElement(document.body);"></script>
   </head>
   ...
 </html>
