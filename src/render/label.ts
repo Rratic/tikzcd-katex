@@ -21,10 +21,7 @@ interface LabelMaskViewport {
 interface LabelRenderResult {
   mask?: SVGMaskElement;
   bounds: CellBox[];
-}
-
-function unit_px(value: number): string {
-  return Number(value.toFixed(6)) + "px";
+  placements: { element: HTMLElement; x: number; y: number }[];
 }
 
 /** 自环折返点的切线可能为零，此时沿用出发方向定位标签 */
@@ -41,7 +38,7 @@ function labelTangent(geometry: ArrowGeometry, pos: number) {
  * @param labelStyle 标签的位置和朝向设置
  * @param padding 标签内容与锚点之间的留白
  */
-function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: LabelStyle, padding: number): { box: CellBox; bounds: CellBox; angle: number } {
+function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: LabelStyle, padding: number): { box: CellBox; bounds: CellBox; angle: number; x: number; y: number } {
   const pos = labelStyle.pos;
   const tangent = labelTangent(geometry, pos);
   const norm = tangent.norm();
@@ -58,8 +55,6 @@ function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: 
   const x = position.x - width / 2;
   const y = position.y - height / 2;
 
-  setStyle(label, "left", unit_px(x));
-  setStyle(label, "top", unit_px(y));
   const angle = labelStyle.sloped ? tangent.proper_angle() : 0;
   if (labelStyle.sloped) setStyle(label, "transform", "rotate(" + angle + "rad)");
   setStyle(label, "visibility", "visible");
@@ -74,6 +69,8 @@ function positionLabel(label: HTMLElement, geometry: ArrowGeometry, labelStyle: 
       height: boundsHeight,
     },
     angle,
+    x,
+    y,
   };
 }
 
@@ -91,12 +88,15 @@ export function renderLabels(document: Document, labels: readonly MountedLabel[]
   const margin = metrics.xHeight * 2;
   const masked: { box: CellBox; angle: number }[] = [];
   const bounds: CellBox[] = [];
+  const placements: LabelRenderResult["placements"] = [];
   for (const { element, style } of labels) {
     const positioned = positionLabel(element, geometry, style, padding + metrics.lineWidth / 2);
     bounds.push(positioned.bounds);
+    placements.push({ element, x: positioned.x, y: positioned.y });
+    setStyle(element, "visibility", "visible");
     if (style.mask) masked.push({ box: positioned.box, angle: positioned.angle });
   }
-  if (!masked.length) return { bounds };
+  if (!masked.length) return { bounds, placements };
 
   // 只裁剪此箭头，避免依赖页面背景色或遮住交叉的其他箭头
   const mask = document.createElementNS(SVG, "mask");
@@ -128,5 +128,5 @@ export function renderLabels(document: Document, labels: readonly MountedLabel[]
     rect.style.fill = "black";
     mask.appendChild(rect);
   }
-  return { mask, bounds };
+  return { mask, bounds, placements };
 }

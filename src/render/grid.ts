@@ -64,6 +64,7 @@ export function gridBuilder(Span: SpanConstructor): HtmlBuilder {
     const grid = new Span([], cells, undefined, {
       display: "block", position: "relative", height: "0",
     });
+    grid.setAttribute("data-tikzcd-grid", "");
 
     const labels = diagram.arrows.flatMap((arrow, index) => arrow.labels.flatMap((content, labelIndex) => {
       if (!content.nodes.length) return [];
@@ -85,6 +86,7 @@ export function gridBuilder(Span: SpanConstructor): HtmlBuilder {
     const baseline = new Span([], [], undefined, {
       display: "inline-block", width: "0", height: em(layout.total), verticalAlign: "baseline",
     });
+    baseline.setAttribute("data-tikzcd-baseline", "");
 
     // 根节点
     const root = new Span(["mord", "tikzcd"], [grid, baseline, ...labels], options, {

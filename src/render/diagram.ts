@@ -3,6 +3,8 @@ import type { CellNode } from "../geometry/arrow";
 import { drawArrow } from "./arrow";
 import { setStyle } from "./dom";
 import { renderLabels } from "./label";
+import { applyDiagramExtent, resetDiagramExtent } from "./extent";
+import type { ExtentArrow } from "./extent";
 import { from_key, to_key } from "../model/address";
 import type { ArrowOptions, DiagramArrow, LabelStyle } from "../model/arrow";
 import { layoutGrid } from "../layout/grid";
@@ -45,64 +47,9 @@ function unit(value: number): string {
   return Number(value.toFixed(6)) + "em";
 }
 
-function unitPx(value: number): string {
-  return Number(value.toFixed(6)) + "px";
-}
-
-/** 按原始矩阵布局重置图式尺寸 */
-function resetExtent(diagram: MountedDiagram, layout: ReturnType<typeof layoutGrid>): void {
-  const { root, grid, baseline } = diagram;
-  setStyle(grid, "left", "0em");
-  setStyle(grid, "top", "0em");
-  setStyle(grid, "width", unit(layout.width));
-  setStyle(baseline, "height", unit(layout.total));
-  setStyle(root, "height", unit(layout.total));
-  setStyle(root, "verticalAlign", unit(-layout.depth));
-}
-
-function strokePadding(style: ArrowOptions["style"], metrics: ReturnType<typeof scaleMetrics>): number {
-  let width = metrics.lineWidth;
-  if (style.body === "double") width = Math.max(width, 0.45 * metrics.xHeight + metrics.lineWidth);
-  if (style.crossingOver) width = Math.max(width, 1.5 * metrics.xHeight);
-  return width / 2;
-}
-
-/** 将测得的箭头和标签外框计入图式的文档流尺寸 */
-function expandExtent(
-  diagram: MountedDiagram,
-  layout: ReturnType<typeof layoutGrid>,
-  em: number,
-  bounds: { minX: number; minY: number; maxX: number; maxY: number },
-): void {
-  const { root, grid, baseline, svg, labels } = diagram;
-  const width = layout.width * em, height = layout.total * em;
-  const safety = 0.5;
-  const left = bounds.minX < 0 ? -bounds.minX + safety : 0;
-  const top = bounds.minY < 0 ? -bounds.minY + safety : 0;
-  const right = bounds.maxX > width ? bounds.maxX - width + safety : 0;
-  const bottom = bounds.maxY > height ? bounds.maxY - height + safety : 0;
-
-  setStyle(grid, "left", unit(left / em));
-  setStyle(grid, "top", unit(top / em));
-  setStyle(grid, "width", unit(layout.width + (left + right) / em));
-  setStyle(baseline, "height", unit(layout.total + (top + bottom) / em));
-  setStyle(root, "height", unit(layout.total + (top + bottom) / em));
-  setStyle(root, "verticalAlign", unit(-(layout.depth + bottom / em)));
-
-  // 单元格相对 grid 整体平移；绝对定位的标签需单独平移
-  for (const label of labels.values()) {
-    const x = parseFloat(label.style.left), y = parseFloat(label.style.top);
-    setStyle(label, "left", unitPx(x + left));
-    setStyle(label, "top", unitPx(y + top));
-  }
-  svg?.setAttribute("viewBox", [
-    -left, -top, width + left + right, height + top + bottom,
-  ].join(" "));
-}
-
 /** 应用布局 */
 function renderDiagram(diagram: MountedDiagram): void {
-  const { root, cells, arrows, labels, svg, metrics } = diagram;
+  const { root, cells, arrows, labels, svg, grid, baseline, metrics } = diagram;
   const document = root.ownerDocument;
   const window = document.defaultView!;
   if (!root.getClientRects().length || !root.getBoundingClientRect().height) return;
@@ -112,18 +59,21 @@ function renderDiagram(diagram: MountedDiagram): void {
     metrics.cells[row]![column]!.width = parseFloat(window.getComputedStyle(cell).width) / em;
   }
   const layout = layoutGrid(metrics.cells, metrics.settings);
-  resetExtent(diagram, layout);
   for (const cell of cells) {
     const { row, column } = from_key(cell.dataset.tikzcdCell!)!;
     const box = layout.cells[row]![column]!;
     setStyle(cell, "left", unit(box.x));
     setStyle(cell, "top", unit(box.y));
   }
-  if (!svg) return;
+  if (!svg) {
+    resetDiagramExtent({ root, grid, baseline }, layout);
+    return;
+  }
   const width = layout.width * em, height = layout.total * em;
   if (!width || !height) {
     svg.style.display = "none";
     for (const label of labels.values()) setStyle(label, "visibility", "hidden");
+    resetDiagramExtent({ root, grid, baseline }, layout);
     return;
   }
   const drawingMetrics = scaleMetrics(metrics.settings, em);
@@ -143,7 +93,8 @@ function renderDiagram(diagram: MountedDiagram): void {
   try {
     const defs = document.createElementNS(SVG, "defs");
     const labelBounds: { x: number; y: number; width: number; height: number }[] = [];
-    const paths = arrows.flatMap((arrow, index) => {
+    const labelPlacements: { element: HTMLElement; x: number; y: number }[] = [];
+    const paths: ExtentArrow[] = arrows.flatMap((arrow, index) => {
       const path = layoutArrow(boxes.get(to_key(arrow.source))!, boxes.get(to_key(arrow.target))!, drawingMetrics, arrow.style.bends, arrow.style.loop);
       const geometry = shiftArrow(path, arrow.style.shift * 0.56 * drawingMetrics.xHeight);
       const arrowLabels = arrow.labels.flatMap((style, labelIndex) => {
@@ -154,37 +105,27 @@ function renderDiagram(diagram: MountedDiagram): void {
         id: "tikzcd-label-" + diagram.id + "-" + index, width, height,
       });
       labelBounds.push(...renderedLabels.bounds);
+      labelPlacements.push(...renderedLabels.placements);
       if (arrow.phantom) return [];
       const group = drawArrow(document, geometry, arrow.style, drawingMetrics, "tikzcd-arrow-" + diagram.id + "-" + index);
       if (renderedLabels.mask) {
         defs.appendChild(renderedLabels.mask);
         group.setAttribute("mask", "url(#" + renderedLabels.mask.id + ")");
       }
-      return [{ group, padding: strokePadding(arrow.style, drawingMetrics) }];
+      return [{ group, style: arrow.style }];
     });
     svg.style.display = "block";
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     svg.replaceChildren(...(defs.childNodes.length ? [defs] : []), ...paths.map(path => path.group));
 
-    const bounds = { minX: 0, minY: 0, maxX: width, maxY: height };
-    for (const { group, padding } of paths) {
-      const box = group.getBBox();
-      bounds.minX = Math.min(bounds.minX, box.x - padding);
-      bounds.minY = Math.min(bounds.minY, box.y - padding);
-      bounds.maxX = Math.max(bounds.maxX, box.x + box.width + padding);
-      bounds.maxY = Math.max(bounds.maxY, box.y + box.height + padding);
-    }
-    for (const box of labelBounds) {
-      bounds.minX = Math.min(bounds.minX, box.x);
-      bounds.minY = Math.min(bounds.minY, box.y);
-      bounds.maxX = Math.max(bounds.maxX, box.x + box.width);
-      bounds.maxY = Math.max(bounds.maxY, box.y + box.height);
-    }
-    expandExtent(diagram, layout, em, bounds);
+    applyDiagramExtent(
+      { root, grid, baseline, svg }, layout, metrics.settings, em, paths,
+      labelBounds, labelPlacements,
+    );
     delete diagram.error;
   } catch (error) {
     svg.style.display = "none";
-    resetExtent(diagram, layout);
+    resetDiagramExtent({ root, grid, baseline }, layout);
     for (const label of labels.values()) setStyle(label, "visibility", "hidden");
     const message = error instanceof Error ? error.message : String(error);
     if (diagram.error !== message) {
@@ -261,11 +202,19 @@ function createManager(document: Document) {
       }
       let depth = 0;
       for (let parent = root.parentElement?.closest(ROOT); parent; parent = parent.parentElement?.closest(ROOT)) depth++;
+      const grid = [...root.children].find(child => child.matches("[data-tikzcd-grid]")) as HTMLElement | undefined;
+      const baseline = [...root.children].find(child => child.matches("[data-tikzcd-baseline]")) as HTMLElement | undefined;
+      if (!grid || !baseline) {
+        root.dispatchEvent(new window.CustomEvent("tikzcd:layout-error", {
+          bubbles: true,
+          detail: { message: "tikzcd grid or baseline marker is missing" },
+        }));
+        continue;
+      }
       const diagram: MountedDiagram = {
         id: nextDiagramId++,
         root, cells, svg, arrows, labels, depth,
-        grid: root.firstElementChild as HTMLElement,
-        baseline: root.children[1] as HTMLElement,
+        grid, baseline,
         metrics: JSON.parse(root.dataset.tikzcdLayout!),
       };
       mounted.set(root, diagram);
@@ -290,7 +239,7 @@ function createManager(document: Document) {
     }
   }).observe(document, {
     childList: true, subtree: true, attributes: true,
-    attributeFilter: ["style", "class", "hidden"],
+    attributeFilter: ["class", "hidden"],
   });
 
   document.fonts.ready.then(schedule);
